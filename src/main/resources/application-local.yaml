@@ -6,8 +6,8 @@ app:
   database:
     host: localhost
     auto-create: true
-  security:
-    seed-dev-accounts: true
+  dev-accounts:
+    enabled: true
     accounts:
       - { email: admin@eventpro.dev,  password: "Admin@123",  role: ADMIN }
       - { email: orga@eventpro.dev,   password: "Orga@123",   role: ORGANIZER }

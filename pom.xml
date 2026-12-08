@@ -263,7 +263,7 @@
                 <configuration>
                     <systemPropertyVariables>
                         <app.database.auto-create>false</app.database.auto-create>
-                        <app.security.seed-dev-accounts>false</app.security.seed-dev-accounts>
+                        <app.dev-accounts.enabled>false</app.dev-accounts.enabled>
                     </systemPropertyVariables>
                 </configuration>
             </plugin>
@@ -281,7 +281,7 @@
                 <configuration>
                     <systemPropertyVariables>
                         <app.database.auto-create>false</app.database.auto-create>
-                        <app.security.seed-dev-accounts>false</app.security.seed-dev-accounts>
+                        <app.dev-accounts.enabled>false</app.dev-accounts.enabled>
                     </systemPropertyVariables>
                 </configuration>
 <!--                <version>${maven-failsafe-plugin.version}</version>-->
