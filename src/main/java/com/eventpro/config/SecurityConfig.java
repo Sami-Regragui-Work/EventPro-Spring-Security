@@ -42,10 +42,20 @@ public class SecurityConfig {
                         .authenticationEntryPoint(entryPoint)
                         .accessDeniedHandler(accessDeniedHandler))
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers(HttpMethod.GET, "/api/events", "/api/events/{eventId:\\d+}").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/events", "/api/v1/events/{eventId:\\d+}").permitAll()
                         .requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**").permitAll()
                         .requestMatchers("/actuator/health").permitAll()
                         .requestMatchers("/actuator/**").hasRole("ADMIN")
+                        .requestMatchers("/api/v1/auth/me").authenticated()
+                        .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
+                        .requestMatchers("/api/v1/ticket-categories/**").hasAnyRole("ORGANIZER", "ADMIN")
+                        .requestMatchers("/api/v1/events/**").hasAnyRole("ORGANIZER", "ADMIN")
+                        .requestMatchers("/api/v1/organizers/me/**").hasRole("ORGANIZER")
+                        .requestMatchers("/api/v1/clients/me/**").hasRole("CLIENT")
+                        .requestMatchers(HttpMethod.POST, "/api/v1/reservations", "/api/v1/reservations/*/payment/**").hasRole("CLIENT")
+                        .requestMatchers(HttpMethod.GET, "/api/v1/reservations/**").hasAnyRole("CLIENT", "ADMIN")
+                        .requestMatchers(HttpMethod.POST, "/api/v1/reservations/*/cancel").hasAnyRole("CLIENT", "ADMIN")
+                        .requestMatchers("/api/v1/check-in/**").hasAnyRole("AGENT_CONTROLE", "ADMIN")
                         .anyRequest().authenticated());
         return http.build();
     }

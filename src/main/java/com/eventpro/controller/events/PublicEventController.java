@@ -1,5 +1,6 @@
 package com.eventpro.controller.events;
 
+import com.eventpro.controller.ApiPaths;
 import com.eventpro.dto.response.PageResponse;
 import com.eventpro.dto.response.events.EventSummaryResponse;
 import com.eventpro.entity.Event;
@@ -18,7 +19,7 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.Map;
 
 @RestController
-@RequestMapping("/api/events")
+@RequestMapping(ApiPaths.EVENTS)
 @RequiredArgsConstructor
 public class PublicEventController {
     private final EventService eventService;

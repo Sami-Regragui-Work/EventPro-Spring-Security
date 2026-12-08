@@ -10,15 +10,17 @@ import com.eventpro.exception.conflict.IllegalEventStateException;
 import com.eventpro.mapper.EventMapper;
 import com.eventpro.entity.Event;
 import com.eventpro.entity.reservations.Reservation;
-import com.eventpro.entity.users.Organizer;
+import com.eventpro.entity.users.User;
 import com.eventpro.domain.enums.ReservationStatus;
 import com.eventpro.repository.EventRepository;
 import com.eventpro.repository.EventTicketCategoryRepository;
-import com.eventpro.repository.OrganizerRepository;
 import com.eventpro.repository.ReservationRepository;
+import com.eventpro.repository.UserRepository;
+import com.eventpro.security.Role;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -33,26 +35,30 @@ import java.util.Optional;
 @Transactional(rollbackFor = Exception.class)
 public class EventService {
     private final EventRepository eventRepository;
-    private final OrganizerRepository organizerRepository;
+    private final UserRepository userRepository;
     private final EventTicketCategoryRepository eventTicketCategoryRepository;
     private final ReservationRepository reservationRepository;
     private final RefundService refundService;
     private final EventMapper mapper;
     private final Clock clock;
 
-    public Event create(Long organizerId, CreateEventRequest dto) throws ValidationException {
-        Organizer organizer = this.organizerRepository.findById(organizerId)
-                .orElseThrow(() -> new ResourceNotFoundException("Organizer " + organizerId + " not found"));
+    public Event create(Long ownerId, CreateEventRequest dto) throws ValidationException {
+        User owner = this.userRepository.findById(ownerId)
+                .orElseThrow(() -> new ResourceNotFoundException("User " + ownerId + " not found"));
+
+        Role role = Role.of(owner);
+        if (role != Role.ORGANIZER && role != Role.ADMIN)
+            throw new AccessDeniedException("You do not have permission to perform this action");
 
         EventDates.of(dto.getStartDate(), dto.getEndDate(), dto.getSalesOpeningDate(), dto.getSalesClosingDate());
 
         Event event = this.mapper.toEntity(dto);
-        event.setOrganizer(organizer);
+        event.setOwner(owner);
         return this.eventRepository.save(event);
     }
 
-    public Event update(Long organizerId, Long eventId, UpdateEventRequest dto) throws ValidationException {
-        Event event = this.lockOwnedEvent(organizerId, eventId);
+    public Event update(Long ownerId, Long eventId, UpdateEventRequest dto) throws ValidationException {
+        Event event = this.lockOwnedEvent(ownerId, eventId);
         event.requireModifiable();
 
         if (!event.isDraft()) {
@@ -80,8 +86,8 @@ public class EventService {
         return event;
     }
 
-    public Event publish(Long organizerId, Long eventId) {
-        Event event = this.lockOwnedEvent(organizerId, eventId);
+    public Event publish(Long ownerId, Long eventId) {
+        Event event = this.lockOwnedEvent(ownerId, eventId);
         event.assertCanTransitionTo(EventStatus.PUBLISHED);
         if (!event.getSalesClosingDate().isAfter(this.clock.instant()))
             throw new IllegalEventStateException("Sales have already closed");
@@ -96,8 +102,8 @@ public class EventService {
         return event;
     }
 
-    public Event cancel(Long organizerId, Long eventId) {
-        Event event = this.lockOwnedEvent(organizerId, eventId);
+    public Event cancel(Long ownerId, Long eventId) {
+        Event event = this.lockOwnedEvent(ownerId, eventId);
         event.transitionTo(EventStatus.CANCELED);
 
         for (Reservation pendingReservation : this.reservationRepository.findByEventIdAndStatus(eventId, ReservationStatus.PENDING_PAYMENT)) {
@@ -111,8 +117,8 @@ public class EventService {
         return event;
     }
 
-    public Event end(Long organizerId, Long eventId) throws ValidationException {
-        Event event = this.lockOwnedEvent(organizerId, eventId);
+    public Event end(Long ownerId, Long eventId) throws ValidationException {
+        Event event = this.lockOwnedEvent(ownerId, eventId);
         event.assertCanTransitionTo(EventStatus.COMPLETED);
 
         if (event.getStartDate().isAfter(this.clock.instant()))
@@ -146,16 +152,16 @@ public class EventService {
     }
 
     @Transactional(readOnly = true)
-    public Page<Event> findByOrganizer(Long organizerId, Pageable pageable) {
-        return this.eventRepository.findByOrganizerId(organizerId, pageable);
+    public Page<Event> findByOwner(Long ownerId, Pageable pageable) {
+        return this.eventRepository.findByOwnerId(ownerId, pageable);
     }
 
-    public Event ownedEvent(Long organizerId, Long eventId) {
-        return EventService.checkOwner(organizerId, eventId, this.eventRepository.findById(eventId));
+    public Event ownedEvent(Long ownerId, Long eventId) {
+        return EventService.checkOwner(ownerId, eventId, this.eventRepository.findById(eventId));
     }
 
-    public Event lockOwnedEvent(Long organizerId, Long eventId) {
-        return EventService.checkOwner(organizerId, eventId, this.eventRepository.findWithLockById(eventId));
+    public Event lockOwnedEvent(Long ownerId, Long eventId) {
+        return EventService.checkOwner(ownerId, eventId, this.eventRepository.findWithLockById(eventId));
     }
 
     public void completeIfOver(Long eventId) {
@@ -172,9 +178,9 @@ public class EventService {
         event.transitionTo(EventStatus.COMPLETED);
     }
 
-    private static Event checkOwner(Long organizerId, Long eventId, Optional<Event> found) {
+    private static Event checkOwner(Long ownerId, Long eventId, Optional<Event> found) {
         Event event = found.orElseThrow(() -> new ResourceNotFoundException("Event " + eventId + " not found"));
-        if (!event.getOrganizer().getId().equals(organizerId)) {
+        if (!event.getOwner().getId().equals(ownerId)) {
             throw new ResourceNotFoundException("Event " + eventId + " not found");
         }
         return event;

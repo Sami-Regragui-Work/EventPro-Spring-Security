@@ -33,13 +33,13 @@ public class PromotionService {
     private final PromotionMapper mapper;
 
     @Transactional(readOnly = true)
-    public List<Promotion> list(Long organizerId, Long eventId) {
-        this.eventService.ownedEvent(organizerId, eventId);
+    public List<Promotion> list(Long ownerId, Long eventId) {
+        this.eventService.ownedEvent(ownerId, eventId);
         return this.repository.findByEventId(eventId);
     }
 
-    public Promotion create(Long organizerId, Long eventId, CreatePromotionRequest dto) throws ValidationException {
-        Event event = this.eventService.ownedEvent(organizerId, eventId);
+    public Promotion create(Long ownerId, Long eventId, CreatePromotionRequest dto) throws ValidationException {
+        Event event = this.eventService.ownedEvent(ownerId, eventId);
         event.requireModifiable();
         PromotionService.checkDiscount(dto);
 
@@ -55,8 +55,8 @@ public class PromotionService {
         }
     }
 
-    public void delete(Long organizerId, Long eventId, Long promotionId) {
-        Event event = this.eventService.ownedEvent(organizerId, eventId);
+    public void delete(Long ownerId, Long eventId, Long promotionId) {
+        Event event = this.eventService.ownedEvent(ownerId, eventId);
         event.requireModifiable();
 
         Promotion promotion = this.repository.findByIdAndEventId(promotionId, eventId)

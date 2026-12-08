@@ -18,5 +18,5 @@ public class EventResponse {
     private final Instant salesClosingDate;
     private final EventStatus status;
     private final int capacity;
-    private final Long organizerId;
+    private final Long ownerId;
 }
