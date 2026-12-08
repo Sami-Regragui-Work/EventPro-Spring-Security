@@ -61,7 +61,8 @@ public class ReservationService {
     @PersistenceContext
     private EntityManager entityManager;
 
-    public Reservation create(Long clientId, Long eventId, CreateReservationRequest dto) throws ValidationException {
+    public Reservation create(Long clientId, CreateReservationRequest dto) throws ValidationException {
+        Long eventId = dto.getEventId();
         Event event = this.eventService.findWithLockPublicById(eventId);
         Instant now = this.clock.instant();
 
@@ -137,17 +138,17 @@ public class ReservationService {
     }
 
     @Transactional(readOnly = true)
-    public Reservation getByReference(Long clientId, Long eventId, String reference) {
+    public Reservation getByReference(Long clientId, String reference) {
         Reservation reservation = this.reservationRepository.findByReference(reference)
                 .orElseThrow(() -> new ResourceNotFoundException("Reservation " + reference + " not found"));
-        ReservationService.checkOwnership(reservation, clientId, eventId, reference);
+        ReservationService.checkOwnership(reservation, clientId, reference);
         return reservation;
     }
 
-    public Reservation cancelByClient(Long clientId, Long eventId, String reference) {
+    public Reservation cancelByClient(Long clientId, String reference) {
         Reservation reservation = this.reservationRepository.findByReference(reference)
                 .orElseThrow(() -> new ResourceNotFoundException("Reservation " + reference + " not found"));
-        ReservationService.checkOwnership(reservation, clientId, eventId, reference);
+        ReservationService.checkOwnership(reservation, clientId, reference);
         Instant now = this.clock.instant();
 
         switch (reservation.getStatus()) {
@@ -203,12 +204,8 @@ public class ReservationService {
         return pendingPayment;
     }
 
-    private static void checkOwnership(Reservation reservation, Long clientId, Long eventId, String reference) {
-        boolean belongsToClientAndEvent = reservation.getClient().getId().equals(clientId)
-                && reservation.getReservationLines().stream()
-                        .allMatch(reservationLine -> reservationLine.getEventTicketCategory().getEvent().getId().equals(eventId));
-
-        if (!belongsToClientAndEvent)
+    private static void checkOwnership(Reservation reservation, Long clientId, String reference) {
+        if (!reservation.getClient().getId().equals(clientId))
             throw new ResourceNotFoundException("Reservation " + reference + " not found");
     }
 

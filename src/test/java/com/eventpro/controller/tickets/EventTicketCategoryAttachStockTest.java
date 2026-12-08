@@ -3,9 +3,13 @@ package com.eventpro.controller.tickets;
 import com.eventpro.config.ClockConfig;
 import com.eventpro.entity.tickets.EventTicketCategory;
 import com.eventpro.mapper.EventTicketCategoryMapperImpl;
+import com.eventpro.security.CurrentUserResolver;
+import com.eventpro.security.Role;
+import com.eventpro.security.WithEventProUser;
 import com.eventpro.service.EventTicketCategoryService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
@@ -26,7 +30,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * stock is checked, not a mapper mock (the mocked slice test accepts any shape).
  */
 @WebMvcTest(EventTicketCategoryController.class)
-@Import({ClockConfig.class, EventTicketCategoryMapperImpl.class})
+@Import({ClockConfig.class, CurrentUserResolver.class, EventTicketCategoryMapperImpl.class})
+@AutoConfigureMockMvc(addFilters = false)
+@WithEventProUser(id = 1, role = Role.ORGANIZER)
 class EventTicketCategoryAttachStockTest {
 
     @Autowired
@@ -45,7 +51,7 @@ class EventTicketCategoryAttachStockTest {
         given(this.service.attach(eq(1L), eq(1L), any()))
                 .willReturn(new EventTicketCategoryService.CategoryStock(freshCategory, 0L, 0L, 50L));
 
-        this.mockMvc.perform(post("/api/organizers/1/events/1/ticket-categories")
+        this.mockMvc.perform(post("/api/v1/events/1/ticket-categories")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"name\":\"VIP\",\"unitPrice\":50,\"totalQuantity\":50,\"maxQuotaPerClient\":4}"))
                 .andExpect(status().isCreated())

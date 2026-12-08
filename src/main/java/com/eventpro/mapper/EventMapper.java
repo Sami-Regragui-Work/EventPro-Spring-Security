@@ -9,15 +9,15 @@ import org.mapstruct.*;
 
 @Mapper(componentModel = MappingConstants.ComponentModel.SPRING)
 public interface EventMapper {
-    @Mapping(target = "organizerId", source = "organizer.id")
+    @Mapping(target = "ownerId", source = "owner.id")
     EventResponse toResponse(Event event);
 
-    @Mapping(target = "organizerName", source = "organizer.name")
+    @Mapping(target = "ownerName", source = "owner.name")
     EventSummaryResponse toSummaryResponse(Event event);
 
     @Mapping(target = "id", ignore = true)
     @Mapping(target = "status", ignore = true)
-    @Mapping(target = "organizer", ignore = true)
+    @Mapping(target = "owner", ignore = true)
     @Mapping(target = "eventTicketCategories", ignore = true)
     @Mapping(target = "promotions", ignore = true)
     Event toEntity(CreateEventRequest dto);
@@ -25,12 +25,12 @@ public interface EventMapper {
     @BeanMapping(nullValuePropertyMappingStrategy = NullValuePropertyMappingStrategy.IGNORE)
     @Mapping(target = "id", ignore = true)
     @Mapping(target = "status", ignore = true)
-    @Mapping(target = "organizer", ignore = true)
+    @Mapping(target = "owner", ignore = true)
     @Mapping(target = "eventTicketCategories", ignore = true)
     @Mapping(target = "promotions", ignore = true)
     void updateEntity(UpdateEventRequest dto, @MappingTarget Event event);
 
-    @Mapping(target = "organizerName", source = "event.organizer.name")
+    @Mapping(target = "ownerName", source = "event.owner.name")
     @Mapping(target = "availableSeats", source = "availableSeats")
     EventSummaryResponse toSummaryResponse(Event event, long availableSeats);
 }

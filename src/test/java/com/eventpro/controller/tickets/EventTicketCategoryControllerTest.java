@@ -5,9 +5,13 @@ import com.eventpro.dto.response.tickets.EventTicketCategoryResponse;
 import com.eventpro.entity.tickets.EventTicketCategory;
 import com.eventpro.exception.notfound.ResourceNotFoundException;
 import com.eventpro.mapper.EventTicketCategoryMapper;
+import com.eventpro.security.CurrentUserResolver;
+import com.eventpro.security.Role;
+import com.eventpro.security.WithEventProUser;
 import com.eventpro.service.EventTicketCategoryService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
@@ -30,7 +34,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(EventTicketCategoryController.class)
-@Import(ClockConfig.class)
+@Import({ClockConfig.class, CurrentUserResolver.class})
+@AutoConfigureMockMvc(addFilters = false)
+@WithEventProUser(id = 1, role = Role.ORGANIZER)
 class EventTicketCategoryControllerTest {
 
     @Autowired
@@ -72,7 +78,7 @@ class EventTicketCategoryControllerTest {
                         .totalQuantity(100).maxQuotaPerClient(4)
                         .reservedQuantity(0L).soldQuantity(0L).availableQuantity(100L).build());
 
-        this.mockMvc.perform(post("/api/organizers/1/events/1/ticket-categories")
+        this.mockMvc.perform(post("/api/v1/events/1/ticket-categories")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"name\":\"VIP\",\"unitPrice\":50,\"totalQuantity\":100,\"maxQuotaPerClient\":4}"))
                 .andExpect(status().isCreated())
@@ -82,13 +88,13 @@ class EventTicketCategoryControllerTest {
 
     @Test
     void attachWithMissingFieldsReturns400WithFieldErrors() throws Exception {
-        this.mockMvc.perform(post("/api/organizers/1/events/1/ticket-categories")
+        this.mockMvc.perform(post("/api/v1/events/1/ticket-categories")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.status").value(400))
                 .andExpect(jsonPath("$.error").value("Bad Request"))
-                .andExpect(jsonPath("$.path").value("/api/organizers/1/events/1/ticket-categories"))
+                .andExpect(jsonPath("$.path").value("/api/v1/events/1/ticket-categories"))
                 .andExpect(jsonPath("$.fieldErrors.name").value("Category name is required"))
                 .andExpect(jsonPath("$.fieldErrors.unitPrice").value("Unit price is required"))
                 .andExpect(jsonPath("$.fieldErrors.totalQuantity").value("Total quantity is required"));
@@ -96,7 +102,7 @@ class EventTicketCategoryControllerTest {
 
     @Test
     void attachWithNegativePriceReturns400WithFieldErrors() throws Exception {
-        this.mockMvc.perform(post("/api/organizers/1/events/1/ticket-categories")
+        this.mockMvc.perform(post("/api/v1/events/1/ticket-categories")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"name\":\"VIP\",\"unitPrice\":-1,\"totalQuantity\":100,\"maxQuotaPerClient\":4}"))
                 .andExpect(status().isBadRequest())
@@ -111,7 +117,7 @@ class EventTicketCategoryControllerTest {
         given(this.service.list(1L, 1L)).willReturn(List.of(stock));
         given(this.mapper.toStockResponse(eq(category), eq(10L), eq(5L), eq(85L))).willReturn(this.response());
 
-        this.mockMvc.perform(get("/api/organizers/1/events/1/ticket-categories"))
+        this.mockMvc.perform(get("/api/v1/events/1/ticket-categories"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].ticketCategoryName").value("VIP"))
                 .andExpect(jsonPath("$[0].reservedQuantity").value(10))
@@ -126,7 +132,7 @@ class EventTicketCategoryControllerTest {
                 .willReturn(new EventTicketCategoryService.CategoryStock(category, 10L, 5L, 85L));
         given(this.mapper.toStockResponse(eq(category), eq(10L), eq(5L), eq(85L))).willReturn(this.response());
 
-        this.mockMvc.perform(patch("/api/organizers/1/events/1/ticket-categories/10")
+        this.mockMvc.perform(patch("/api/v1/events/1/ticket-categories/10")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"unitPrice\":60}"))
                 .andExpect(status().isOk())
@@ -139,19 +145,19 @@ class EventTicketCategoryControllerTest {
         willThrow(new ResourceNotFoundException("Ticket category 99 not attached to event 1"))
                 .given(this.service).update(anyLong(), anyLong(), anyLong(), any());
 
-        this.mockMvc.perform(patch("/api/organizers/1/events/1/ticket-categories/99")
+        this.mockMvc.perform(patch("/api/v1/events/1/ticket-categories/99")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"unitPrice\":60}"))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.status").value(404))
                 .andExpect(jsonPath("$.error").value("Not Found"))
                 .andExpect(jsonPath("$.message").value("Ticket category 99 not attached to event 1"))
-                .andExpect(jsonPath("$.path").value("/api/organizers/1/events/1/ticket-categories/99"));
+                .andExpect(jsonPath("$.path").value("/api/v1/events/1/ticket-categories/99"));
     }
 
     @Test
     void removeReturns204() throws Exception {
-        this.mockMvc.perform(delete("/api/organizers/1/events/1/ticket-categories/10"))
+        this.mockMvc.perform(delete("/api/v1/events/1/ticket-categories/10"))
                 .andExpect(status().isNoContent());
     }
 }

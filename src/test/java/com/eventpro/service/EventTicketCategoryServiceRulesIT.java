@@ -1,5 +1,7 @@
 package com.eventpro.service;
 
+import com.eventpro.TestPasswords;
+
 import com.eventpro.TestcontainersConfiguration;
 import com.eventpro.domain.enums.EventStatus;
 import com.eventpro.domain.enums.PaymentStatus;
@@ -352,6 +354,7 @@ class EventTicketCategoryServiceRulesIT {
         return this.organizerRepository.save(Organizer.builder()
                 .name("Organizer " + label)
                 .email("organizer-" + label + "-" + UUID.randomUUID() + "@it.eventpro.dev")
+                .password(TestPasswords.ENCODED)
                 .organisationName("Organisation " + label)
                 .build());
     }
@@ -360,6 +363,7 @@ class EventTicketCategoryServiceRulesIT {
         return this.clientRepository.save(Client.builder()
                 .name("Client " + label)
                 .email("client-" + label + "-" + UUID.randomUUID() + "@it.eventpro.dev")
+                .password(TestPasswords.ENCODED)
                 .build());
     }
 
@@ -372,7 +376,7 @@ class EventTicketCategoryServiceRulesIT {
                 .salesOpeningDate(now.minus(1, ChronoUnit.HOURS))
                 .salesClosingDate(now.plus(1, ChronoUnit.HOURS))
                 .capacity(capacity)
-                .organizer(organizer)
+                .owner(organizer)
                 .build());
     }
 

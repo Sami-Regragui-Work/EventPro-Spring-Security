@@ -1,5 +1,7 @@
 package com.eventpro.service;
 
+import com.eventpro.TestPasswords;
+
 import com.eventpro.TestcontainersConfiguration;
 import com.eventpro.domain.enums.EventStatus;
 import com.eventpro.dto.request.events.UpdateEventRequest;
@@ -98,6 +100,7 @@ class EventServiceIT {
         Organizer organizer = this.organizerRepository.save(Organizer.builder()
                 .name("Organizer " + label)
                 .email("organizer-" + suffix + "@it.eventpro.dev")
+                .password(TestPasswords.ENCODED)
                 .organisationName("Organisation " + label)
                 .build());
 
@@ -109,7 +112,7 @@ class EventServiceIT {
                 .salesOpeningDate(now.minus(1, ChronoUnit.HOURS))
                 .salesClosingDate(now.plus(1, ChronoUnit.HOURS))
                 .capacity(100)
-                .organizer(organizer)
+                .owner(organizer)
                 .build());
 
         TicketCategory ticketCategory = this.ticketCategoryRepository

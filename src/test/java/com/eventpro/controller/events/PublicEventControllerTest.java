@@ -5,10 +5,12 @@ import com.eventpro.dto.response.events.EventSummaryResponse;
 import com.eventpro.entity.Event;
 import com.eventpro.exception.notfound.ResourceNotFoundException;
 import com.eventpro.mapper.EventMapper;
+import com.eventpro.security.CurrentUserResolver;
 import com.eventpro.service.EventService;
 import com.eventpro.service.EventTicketCategoryService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.data.domain.PageImpl;
@@ -28,7 +30,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(PublicEventController.class)
-@Import(ClockConfig.class)
+@Import({ClockConfig.class, CurrentUserResolver.class})
+@AutoConfigureMockMvc(addFilters = false)
 class PublicEventControllerTest {
 
     @Autowired
@@ -60,7 +63,7 @@ class PublicEventControllerTest {
         given(this.eventTicketCategoryService.availableSeatsByEventId(List.of(1L))).willReturn(Map.of(1L, 5L));
         given(this.mapper.toSummaryResponse(eq(event), eq(5L))).willReturn(this.summary());
 
-        this.mockMvc.perform(get("/api/events"))
+        this.mockMvc.perform(get("/api/v1/events"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content[0].id").value(1))
                 .andExpect(jsonPath("$.content[0].availableSeats").value(5))
@@ -73,7 +76,7 @@ class PublicEventControllerTest {
     void listWithUnknownOrganizerSuffixIsEmpty() throws Exception {
         given(this.eventService.findPublic(any())).willReturn(new PageImpl<>(List.of(), PageRequest.of(0, 20), 0));
 
-        this.mockMvc.perform(get("/api/events"))
+        this.mockMvc.perform(get("/api/v1/events"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content").isEmpty())
                 .andExpect(jsonPath("$.totalElements").value(0));
@@ -85,7 +88,7 @@ class PublicEventControllerTest {
         given(this.eventService.findPublicById(1L)).willReturn(event);
         given(this.mapper.toSummaryResponse(event)).willReturn(summary());
 
-        this.mockMvc.perform(get("/api/events/1"))
+        this.mockMvc.perform(get("/api/v1/events/1"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(1))
                 .andExpect(jsonPath("$.availableSeats").value(5));
@@ -95,11 +98,11 @@ class PublicEventControllerTest {
     void getWhenEventUnknownReturns404Shape() throws Exception {
         given(this.eventService.findPublicById(9L)).willThrow(new ResourceNotFoundException("Event 9 not found"));
 
-        this.mockMvc.perform(get("/api/events/9"))
+        this.mockMvc.perform(get("/api/v1/events/9"))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.status").value(404))
                 .andExpect(jsonPath("$.error").value("Not Found"))
                 .andExpect(jsonPath("$.message").value("Event 9 not found"))
-                .andExpect(jsonPath("$.path").value("/api/events/9"));
+                .andExpect(jsonPath("$.path").value("/api/v1/events/9"));
     }
 }

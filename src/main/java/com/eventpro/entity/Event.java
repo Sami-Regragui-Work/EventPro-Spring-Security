@@ -4,7 +4,7 @@ import com.eventpro.exception.conflict.IllegalEventStateException;
 import com.eventpro.domain.enums.EventStatus;
 import com.eventpro.entity.tickets.EventTicketCategory;
 import com.eventpro.entity.transactions.Promotion;
-import com.eventpro.entity.users.Organizer;
+import com.eventpro.entity.users.User;
 import jakarta.persistence.*;
 import lombok.*;
 
@@ -46,7 +46,7 @@ public class Event {
     private int capacity;
 
     @ManyToOne(optional = false, fetch = FetchType.LAZY)
-    private Organizer organizer;
+    private User owner;
 
     @OneToMany(mappedBy = "event")
     private List<EventTicketCategory> eventTicketCategories;

@@ -82,9 +82,9 @@ public interface ReservationLineRepository extends JpaRepository<ReservationLine
                    COALESCE(SUM(rl.quantity), 0) AS ticketsSold,
                    COALESCE(SUM(rl.subtotal), 0) AS revenue
             FROM ReservationLine rl
-            WHERE rl.eventTicketCategory.event.organizer.id = :organizerId
+            WHERE rl.eventTicketCategory.event.owner.id = :ownerId
             AND rl.reservation.status = com.eventpro.domain.enums.ReservationStatus.CONFIRMED
             GROUP BY rl.eventTicketCategory.event.id, rl.eventTicketCategory.event.title
             """)
-    List<EventSalesProjection> sumSalesByOrganizerId(Long organizerId);
+    List<EventSalesProjection> sumSalesByOwnerId(Long ownerId);
 }

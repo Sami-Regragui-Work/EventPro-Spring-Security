@@ -7,6 +7,7 @@ import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 import java.time.Instant;
 import java.util.List;
@@ -18,6 +19,11 @@ public interface ReservationRepository extends JpaRepository<Reservation, Long> 
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     Optional<Reservation> findWithLockByReference(String reference);
+
+    @Query("select r.client.id from Reservation r where r.reference = :reference")
+    Optional<Long> findClientIdByReference(@Param("reference") String reference);
+
+    long countByStatus(ReservationStatus status);
 
     @Query("""
             SELECT DISTINCT reservation

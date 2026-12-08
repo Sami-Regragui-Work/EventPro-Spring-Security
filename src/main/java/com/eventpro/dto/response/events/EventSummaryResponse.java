@@ -12,7 +12,7 @@ public class EventSummaryResponse {
     private final String location;
     private final Instant startDate;
     private final Instant salesClosingDate;
-    private final String organizerName;
+    private final String ownerName;
 
     private final long availableSeats;
 }

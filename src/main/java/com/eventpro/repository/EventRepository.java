@@ -16,14 +16,16 @@ import java.util.List;
 import java.util.Optional;
 
 public interface EventRepository extends JpaRepository<Event, Long> {
-    @EntityGraph(attributePaths = "organizer")
+    @EntityGraph(attributePaths = "owner")
     Page<Event> findByStatusAndSalesClosingDateAfter(EventStatus status, Instant now, Pageable pageable);
 
-    @EntityGraph(attributePaths = "organizer")
+    @EntityGraph(attributePaths = "owner")
     Optional<Event> findByIdAndStatus(Long id, EventStatus status);
 
-    @EntityGraph(attributePaths = "organizer")
-    Page<Event> findByOrganizerId(Long organizerId, Pageable pageable);
+    @EntityGraph(attributePaths = "owner")
+    Page<Event> findByOwnerId(Long ownerId, Pageable pageable);
+
+    long countByStatus(EventStatus status);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     Optional<Event> findWithLockById(Long id);

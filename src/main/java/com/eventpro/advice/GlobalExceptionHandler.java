@@ -14,6 +14,8 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -64,6 +66,16 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(ConflictException.class) // 409
     public ResponseEntity<ErrorResponse> handleConflict(ConflictException e, HttpServletRequest req) {
         return this.buildResponseEntity(HttpStatus.CONFLICT, e.getMessage(), req);
+    }
+
+    @ExceptionHandler(AccessDeniedException.class) // 403
+    public ResponseEntity<ErrorResponse> handleAccessDenied(AccessDeniedException e, HttpServletRequest req) {
+        return this.buildResponseEntity(HttpStatus.FORBIDDEN, "You do not have permission to perform this action", req);
+    }
+
+    @ExceptionHandler(AuthenticationException.class) // 401
+    public ResponseEntity<ErrorResponse> handleAuthentication(AuthenticationException e, HttpServletRequest req) {
+        return this.buildResponseEntity(HttpStatus.UNAUTHORIZED, "Authentication is required or the credentials are invalid", req);
     }
 
     @ExceptionHandler(InternalServerErrorException.class) // 500

@@ -1,5 +1,6 @@
 package com.eventpro.controller.tickets;
 
+import com.eventpro.controller.ApiPaths;
 import com.eventpro.dto.request.tickets.TicketCategoryRequest;
 import com.eventpro.dto.response.tickets.TicketCategoryResponse;
 import com.eventpro.mapper.TicketCategoryMapper;
@@ -13,7 +14,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 @RestController
-@RequestMapping("/api/ticket-categories")
+@RequestMapping(ApiPaths.TICKET_CATEGORIES)
 @RequiredArgsConstructor
 public class TicketCategoryController {
     private final TicketCategoryService service;

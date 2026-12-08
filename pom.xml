@@ -72,6 +72,10 @@
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-webmvc</artifactId>
         </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-security</artifactId>
+        </dependency>
 
         <dependency>
             <groupId>org.postgresql</groupId>
@@ -110,6 +114,11 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-webmvc-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-security-test</artifactId>
             <scope>test</scope>
         </dependency>
         <dependency>
@@ -254,6 +263,7 @@
                 <configuration>
                     <systemPropertyVariables>
                         <app.database.auto-create>false</app.database.auto-create>
+                        <app.dev-accounts.enabled>false</app.dev-accounts.enabled>
                     </systemPropertyVariables>
                 </configuration>
             </plugin>
@@ -271,6 +281,7 @@
                 <configuration>
                     <systemPropertyVariables>
                         <app.database.auto-create>false</app.database.auto-create>
+                        <app.dev-accounts.enabled>false</app.dev-accounts.enabled>
                     </systemPropertyVariables>
                 </configuration>
 <!--                <version>${maven-failsafe-plugin.version}</version>-->

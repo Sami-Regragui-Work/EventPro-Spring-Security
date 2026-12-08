@@ -1,5 +1,9 @@
 package com.eventpro.service;
 
+import com.eventpro.TestPasswords;
+
+import com.eventpro.ReservationRequests;
+
 import com.eventpro.TestcontainersConfiguration;
 import com.eventpro.domain.enums.EventStatus;
 import com.eventpro.domain.enums.ReservationStatus;
@@ -81,8 +85,7 @@ class ReservationServiceIT {
             pendingOutcomes.add(executor.submit((Callable<ReservationServiceIT.CreateOutcome>) () -> {
                 try {
                     return new ReservationServiceIT.CreateOutcome(
-                            this.reservationService.create(client.getId(), fixture.event().getId(),
-                                    ReservationServiceIT.request(fixture.category().getId(), 1, null)), null);
+                            this.reservationService.create(client.getId(), ReservationRequests.forEvent(ReservationServiceIT.request(fixture.category().getId(), 1, null), fixture.event().getId())), null);
                 } catch (RuntimeException stockFailure) {
                     return new ReservationServiceIT.CreateOutcome(null, stockFailure);
                 }
@@ -116,8 +119,7 @@ class ReservationServiceIT {
         ReservationServiceIT.Fixture fixture = this.fixture("creationDate", 2, 2);
 
         Instant before = this.clock.instant().truncatedTo(ChronoUnit.MICROS);
-        Reservation reservation = this.reservationService.create(fixture.clients().getFirst().getId(),
-                fixture.event().getId(), ReservationServiceIT.request(fixture.category().getId(), 1, null));
+        Reservation reservation = this.reservationService.create(fixture.clients().getFirst().getId(), ReservationRequests.forEvent(ReservationServiceIT.request(fixture.category().getId(), 1, null), fixture.event().getId()));
         Instant after = this.clock.instant().truncatedTo(ChronoUnit.MICROS);
 
         assertEquals(ReservationStatus.PENDING_PAYMENT, reservation.getStatus());
@@ -131,8 +133,7 @@ class ReservationServiceIT {
         Client client = fixture.clients().getFirst();
 
         try {
-            Reservation expiredReservation = this.reservationService.create(client.getId(), fixture.event().getId(),
-                    ReservationServiceIT.request(fixture.category().getId(), 2, null));
+            Reservation expiredReservation = this.reservationService.create(client.getId(), ReservationRequests.forEvent(ReservationServiceIT.request(fixture.category().getId(), 2, null), fixture.event().getId()));
             expiredReservation.setExpirationDate(this.clock.instant().minusSeconds(1));
             this.reservationRepository.save(expiredReservation);
             this.reservationService.expire(expiredReservation.getId());
@@ -143,11 +144,11 @@ class ReservationServiceIT {
             Client secondClient = this.clientRepository.save(Client.builder()
                     .name("Client expiry-two")
                     .email("client-two-" + fixture.suffix() + "@it.eventpro.dev")
+                    .password(TestPasswords.ENCODED)
                     .phone("+000000002")
                     .build());
 
-            Reservation secondReservation = this.reservationService.create(secondClient.getId(), fixture.event().getId(),
-                    ReservationServiceIT.request(fixture.category().getId(), 2, null));
+            Reservation secondReservation = this.reservationService.create(secondClient.getId(), ReservationRequests.forEvent(ReservationServiceIT.request(fixture.category().getId(), 2, null), fixture.event().getId()));
             assertEquals(ReservationStatus.PENDING_PAYMENT, secondReservation.getStatus());
         } catch (ValidationException unexpected) {
             throw new IllegalStateException("Fixture reservation rejected unexpectedly", unexpected);
@@ -159,13 +160,11 @@ class ReservationServiceIT {
         ReservationServiceIT.Fixture fixture = this.fixture("quota", 3, 2);
         Client client = fixture.clients().getFirst();
 
-        this.reservationService.create(client.getId(), fixture.event().getId(),
-                ReservationServiceIT.request(fixture.category().getId(), 2, null));
+        this.reservationService.create(client.getId(), ReservationRequests.forEvent(ReservationServiceIT.request(fixture.category().getId(), 2, null), fixture.event().getId()));
 
         assertThrows(QuotaExceededException.class, () -> {
             try {
-                this.reservationService.create(client.getId(), fixture.event().getId(),
-                        ReservationServiceIT.request(fixture.category().getId(), 1, null));
+                this.reservationService.create(client.getId(), ReservationRequests.forEvent(ReservationServiceIT.request(fixture.category().getId(), 1, null), fixture.event().getId()));
             } catch (ValidationException unexpected) {
                 throw new IllegalStateException(unexpected);
             }
@@ -178,12 +177,14 @@ class ReservationServiceIT {
         Organizer organizer = this.organizerRepository.save(Organizer.builder()
                 .name("Organizer " + label)
                 .email("organizer-" + suffix + "@it.eventpro.dev")
+                .password(TestPasswords.ENCODED)
                 .organisationName("Organisation " + label)
                 .build());
 
         Client client = this.clientRepository.save(Client.builder()
                 .name("Client " + label)
                 .email("client-" + suffix + "@it.eventpro.dev")
+                .password(TestPasswords.ENCODED)
                 .phone("+000000001")
                 .build());
 
@@ -195,7 +196,7 @@ class ReservationServiceIT {
                 .salesOpeningDate(now.minus(1, ChronoUnit.HOURS))
                 .salesClosingDate(now.plus(1, ChronoUnit.HOURS))
                 .capacity(100)
-                .organizer(organizer)
+                .owner(organizer)
                 .build());
         event.transitionTo(EventStatus.PUBLISHED);
         this.eventRepository.save(event);

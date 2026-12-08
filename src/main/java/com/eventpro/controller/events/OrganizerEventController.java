@@ -1,5 +1,6 @@
 package com.eventpro.controller.events;
 
+import com.eventpro.controller.ApiPaths;
 import com.eventpro.dto.request.events.CreateEventRequest;
 import com.eventpro.dto.request.events.UpdateEventRequest;
 import com.eventpro.dto.response.PageResponse;
@@ -7,6 +8,7 @@ import com.eventpro.dto.response.events.EventResponse;
 import com.eventpro.entity.Event;
 import com.eventpro.exception.badrequest.ValidationException;
 import com.eventpro.mapper.EventMapper;
+import com.eventpro.security.CurrentUser;
 import com.eventpro.service.EventService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -17,63 +19,62 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
-@RequestMapping("/api/organizers/{organizerId}/events")
 @RequiredArgsConstructor
 public class OrganizerEventController {
     private final EventService service;
     private final EventMapper mapper;
 
-    @PostMapping
+    @PostMapping(ApiPaths.EVENTS)
     public ResponseEntity<EventResponse> create(
-            @PathVariable Long organizerId,
+            CurrentUser currentUser,
             @Valid @RequestBody
             CreateEventRequest dto
     ) throws ValidationException
     {
-        Event event = this.service.create(organizerId, dto);
+        Event event = this.service.create(currentUser.id(), dto);
         return ResponseEntity.status(HttpStatus.CREATED).body(this.mapper.toResponse(event));
     }
 
-    @GetMapping
+    @GetMapping(ApiPaths.ORGANIZER_ME + "/events")
     public PageResponse<EventResponse> list(
-            @PathVariable Long organizerId,
+            CurrentUser currentUser,
             @PageableDefault(size = 20, sort = "startDate")
             Pageable pageable
     ) {
-        return PageResponse.of(this.service.findByOrganizer(organizerId, pageable).map(this.mapper::toResponse));
+        return PageResponse.of(this.service.findByOwner(currentUser.id(), pageable).map(this.mapper::toResponse));
     }
 
-    @PatchMapping("/{eventId}")
+    @PatchMapping(ApiPaths.EVENTS + "/{eventId}")
     public EventResponse update(
-            @PathVariable Long organizerId,
+            CurrentUser currentUser,
             @PathVariable Long eventId,
             @Valid @RequestBody
             UpdateEventRequest dto
     ) throws ValidationException {
-        return this.mapper.toResponse(this.service.update(organizerId, eventId, dto));
+        return this.mapper.toResponse(this.service.update(currentUser.id(), eventId, dto));
     }
 
-    @PostMapping("/{eventId}/publish")
+    @PostMapping(ApiPaths.EVENTS + "/{eventId}/publish")
     public EventResponse publish(
-            @PathVariable Long organizerId,
+            CurrentUser currentUser,
             @PathVariable Long eventId
     ) {
-        return this.mapper.toResponse(this.service.publish(organizerId, eventId));
+        return this.mapper.toResponse(this.service.publish(currentUser.id(), eventId));
     }
 
-    @PostMapping("/{eventId}/cancel")
+    @PostMapping(ApiPaths.EVENTS + "/{eventId}/cancel")
     public EventResponse cancel(
-            @PathVariable Long organizerId,
+            CurrentUser currentUser,
             @PathVariable Long eventId
     ) {
-        return this.mapper.toResponse(this.service.cancel(organizerId, eventId));
+        return this.mapper.toResponse(this.service.cancel(currentUser.id(), eventId));
     }
 
-    @PostMapping("/{eventId}/end")
+    @PostMapping(ApiPaths.EVENTS + "/{eventId}/end")
     public EventResponse end(
-            @PathVariable Long organizerId,
+            CurrentUser currentUser,
             @PathVariable Long eventId
     ) throws ValidationException {
-        return this.mapper.toResponse(this.service.end(organizerId, eventId));
+        return this.mapper.toResponse(this.service.end(currentUser.id(), eventId));
     }
 }
