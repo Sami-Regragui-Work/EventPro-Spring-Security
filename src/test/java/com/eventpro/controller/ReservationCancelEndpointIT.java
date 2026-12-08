@@ -127,7 +127,7 @@ class ReservationCancelEndpointIT {
 
         this.mockMvc.perform(post("/api/v1/reservations/{reference}/cancel", reservation.getReference())
                 .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.httpBasic(
-                        client.getEmail(), TestPasswords.RAW)))
+                        client.getEmail(), TestPasswords.PLAIN)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("CANCELED"))
                 .andExpect(jsonPath("$.reference").value(reservation.getReference()));
