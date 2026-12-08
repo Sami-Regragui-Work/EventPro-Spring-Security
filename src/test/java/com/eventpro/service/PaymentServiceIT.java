@@ -1,5 +1,9 @@
 package com.eventpro.service;
 
+import com.eventpro.TestPasswords;
+
+import com.eventpro.ReservationRequests;
+
 import com.eventpro.TestcontainersConfiguration;
 import com.eventpro.domain.enums.PaymentStatus;
 import com.eventpro.domain.enums.ReservationStatus;
@@ -73,16 +77,13 @@ class PaymentServiceIT {
     void confirmReplayReturnsSameResult() throws ValidationException {
         PaymentServiceIT.Fixture fixture = this.fixture("replay");
 
-        Payment payment = this.paymentService.initiate(fixture.client().getId(), fixture.event().getId(),
-                fixture.reservation().getReference());
+        Payment payment = this.paymentService.initiate(fixture.client().getId(), fixture.reservation().getReference());
 
         ConfirmPaymentRequest confirmRequest = new ConfirmPaymentRequest();
         confirmRequest.setIdempotencyKey(payment.getIdempotencyKey());
 
-        Payment confirmedPayment = this.paymentService.confirm(fixture.client().getId(), fixture.event().getId(),
-                fixture.reservation().getReference(), confirmRequest.getIdempotencyKey());
-        Payment replayedPayment = this.paymentService.confirm(fixture.client().getId(), fixture.event().getId(),
-                fixture.reservation().getReference(), confirmRequest.getIdempotencyKey());
+        Payment confirmedPayment = this.paymentService.confirm(fixture.client().getId(), fixture.reservation().getReference(), confirmRequest.getIdempotencyKey());
+        Payment replayedPayment = this.paymentService.confirm(fixture.client().getId(), fixture.reservation().getReference(), confirmRequest.getIdempotencyKey());
 
         assertEquals(PaymentStatus.SUCCESS, confirmedPayment.getStatus());
         assertEquals(payment.getId(), replayedPayment.getId());
@@ -100,15 +101,13 @@ class PaymentServiceIT {
     void confirmIssuesTicketsStampedFromTheClock() throws ValidationException {
         PaymentServiceIT.Fixture fixture = this.fixture("issueDate");
 
-        Payment payment = this.paymentService.initiate(fixture.client().getId(), fixture.event().getId(),
-                fixture.reservation().getReference());
+        Payment payment = this.paymentService.initiate(fixture.client().getId(), fixture.reservation().getReference());
 
         ConfirmPaymentRequest confirmRequest = new ConfirmPaymentRequest();
         confirmRequest.setIdempotencyKey(payment.getIdempotencyKey());
 
         Instant before = this.clock.instant().truncatedTo(ChronoUnit.MICROS);
-        this.paymentService.confirm(fixture.client().getId(), fixture.event().getId(),
-                fixture.reservation().getReference(), confirmRequest.getIdempotencyKey());
+        this.paymentService.confirm(fixture.client().getId(), fixture.reservation().getReference(), confirmRequest.getIdempotencyKey());
         Instant after = this.clock.instant().truncatedTo(ChronoUnit.MICROS);
 
         List<Ticket> issuedTickets = this.ticketRepository.findAll();
@@ -122,16 +121,13 @@ class PaymentServiceIT {
     void confirmAfterExpiryIsRejected() throws ValidationException {
         PaymentServiceIT.Fixture fixture = this.fixture("afterExpiry");
 
-        Payment payment = this.paymentService.initiate(fixture.client().getId(), fixture.event().getId(),
-                fixture.reservation().getReference());
+        Payment payment = this.paymentService.initiate(fixture.client().getId(), fixture.reservation().getReference());
 
         Reservation expiredReservation = this.reservationRepository.findById(fixture.reservation().getId()).orElseThrow();
         expiredReservation.setExpirationDate(this.clock.instant().minusSeconds(1));
         this.reservationRepository.save(expiredReservation);
 
-        assertThrows(ReservationExpiredException.class, () -> this.paymentService.confirm(
-                fixture.client().getId(), fixture.event().getId(),
-                fixture.reservation().getReference(), payment.getIdempotencyKey()));
+        assertThrows(ReservationExpiredException.class, () -> this.paymentService.confirm(fixture.client().getId(), fixture.reservation().getReference(), payment.getIdempotencyKey()));
 
         Payment untouchedPayment = this.paymentRepository.findById(payment.getId()).orElseThrow();
         assertEquals(PaymentStatus.PENDING, untouchedPayment.getStatus());
@@ -146,8 +142,7 @@ class PaymentServiceIT {
     void expiryMarksPendingPaymentFailed() throws ValidationException {
         PaymentServiceIT.Fixture fixture = this.fixture("expiryJob");
 
-        Payment pendingPayment = this.paymentService.initiate(fixture.client().getId(), fixture.event().getId(),
-                fixture.reservation().getReference());
+        Payment pendingPayment = this.paymentService.initiate(fixture.client().getId(), fixture.reservation().getReference());
 
         Reservation expiredReservation = this.reservationRepository.findById(fixture.reservation().getId()).orElseThrow();
         expiredReservation.setExpirationDate(this.clock.instant().minusSeconds(1));
@@ -168,12 +163,14 @@ class PaymentServiceIT {
         Organizer organizer = this.organizerRepository.save(Organizer.builder()
                 .name("Organizer " + label)
                 .email("organizer-" + suffix + "@it.eventpro.dev")
+                .password(TestPasswords.ENCODED)
                 .organisationName("Organisation " + label)
                 .build());
 
         Client client = this.clientRepository.save(Client.builder()
                 .name("Client " + label)
                 .email("client-" + suffix + "@it.eventpro.dev")
+                .password(TestPasswords.ENCODED)
                 .phone("+000000001")
                 .build());
 
@@ -185,7 +182,7 @@ class PaymentServiceIT {
                 .salesOpeningDate(now.minus(1, ChronoUnit.HOURS))
                 .salesClosingDate(now.plus(1, ChronoUnit.HOURS))
                 .capacity(100)
-                .organizer(organizer)
+                .owner(organizer)
                 .build());
         event.transitionTo(EventStatus.PUBLISHED);
         this.eventRepository.save(event);
@@ -208,7 +205,7 @@ class PaymentServiceIT {
         CreateReservationRequest createRequest = new CreateReservationRequest();
         createRequest.setReservationLines(List.of(line));
 
-        Reservation reservation = this.reservationService.create(client.getId(), event.getId(), createRequest);
+        Reservation reservation = this.reservationService.create(client.getId(), ReservationRequests.forEvent(createRequest, event.getId()));
         return new PaymentServiceIT.Fixture(suffix, event, reservation, client);
     }
 

@@ -4,12 +4,17 @@ import com.eventpro.dto.response.users.ClientResponse;
 import com.eventpro.entity.users.Client;
 import com.eventpro.exception.notfound.ResourceNotFoundException;
 import com.eventpro.mapper.UserMapper;
+import com.eventpro.security.CurrentUserResolver;
+import com.eventpro.security.Role;
+import com.eventpro.security.WithEventProUser;
 import com.eventpro.service.UserService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -23,6 +28,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(ClientController.class)
+@Import(CurrentUserResolver.class)
+@AutoConfigureMockMvc(addFilters = false)
+@WithEventProUser(id = 1, role = Role.CLIENT)
 class ClientControllerTest {
 
     @Autowired
@@ -55,7 +63,7 @@ class ClientControllerTest {
         given(this.mapper.toClient(client)).willReturn(
                 ClientResponse.builder().id(1L).name("Amina Karimi").email("amina@example.com").phone("+212600000000").build());
 
-        this.mockMvc.perform(get("/api/clients/1"))
+        this.mockMvc.perform(get("/api/v1/clients/me"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.name").value("Amina Karimi"))
                 .andExpect(jsonPath("$.phone").value("+212600000000"));
@@ -63,14 +71,14 @@ class ClientControllerTest {
 
     @Test
     void getWhenClientUnknownReturns404Shape() throws Exception {
-        given(this.service.getClient(9L)).willThrow(new ResourceNotFoundException("Client 9 not found"));
+        given(this.service.getClient(1L)).willThrow(new ResourceNotFoundException("Client 1 not found"));
 
-        this.mockMvc.perform(get("/api/clients/9"))
+        this.mockMvc.perform(get("/api/v1/clients/me"))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.status").value(404))
                 .andExpect(jsonPath("$.error").value("Not Found"))
-                .andExpect(jsonPath("$.message").value("Client 9 not found"))
-                .andExpect(jsonPath("$.path").value("/api/clients/9"))
+                .andExpect(jsonPath("$.message").value("Client 1 not found"))
+                .andExpect(jsonPath("$.path").value("/api/v1/clients/me"))
                 .andExpect(jsonPath("$.timestamp").value("2026-06-15T10:00:00Z"));
     }
 }

@@ -1,5 +1,7 @@
 package com.eventpro.service;
 
+import com.eventpro.TestPasswords;
+
 import com.eventpro.TestcontainersConfiguration;
 import com.eventpro.domain.CodeGenerator;
 import com.eventpro.domain.enums.EventStatus;
@@ -97,12 +99,14 @@ class RefundServiceIT {
         Organizer organizer = this.organizerRepository.save(Organizer.builder()
                 .name("Organizer " + label)
                 .email("organizer-" + suffix + "@it.eventpro.dev")
+                .password(TestPasswords.ENCODED)
                 .organisationName("Organisation " + label)
                 .build());
 
         Client client = this.clientRepository.save(Client.builder()
                 .name("Client " + label)
                 .email("client-" + suffix + "@it.eventpro.dev")
+                .password(TestPasswords.ENCODED)
                 .phone("+000000001")
                 .build());
 
@@ -113,7 +117,7 @@ class RefundServiceIT {
                 .salesOpeningDate(this.clock.instant().minusSeconds(3_600))
                 .salesClosingDate(this.clock.instant().plusSeconds(3_600))
                 .capacity(100)
-                .organizer(organizer)
+                .owner(organizer)
                 .build());
         event.transitionTo(EventStatus.PUBLISHED);
         this.eventRepository.save(event);

@@ -1,5 +1,9 @@
 package com.eventpro.service;
 
+import com.eventpro.TestPasswords;
+
+import com.eventpro.ReservationRequests;
+
 import com.eventpro.TestcontainersConfiguration;
 import com.eventpro.domain.enums.EventStatus;
 import com.eventpro.domain.enums.ReservationStatus;
@@ -75,14 +79,12 @@ class PromotionServiceIT {
         line.setQuantity(1);
         request.setReservationLines(List.of(line));
 
-        Reservation reservation = this.reservationService.create(
-                fixture.client().getId(), fixture.event().getId(), request);
+        Reservation reservation = this.reservationService.create(fixture.client().getId(), ReservationRequests.forEvent(request, fixture.event().getId()));
         assertEquals(ReservationStatus.PENDING_PAYMENT, reservation.getStatus());
 
         // Carrying the reservation to cancellation releases the usage counter but keeps
         // the promotion_id reference (audit history).
-        this.reservationService.cancelByClient(fixture.client().getId(), fixture.event().getId(),
-                reservation.getReference());
+        this.reservationService.cancelByClient(fixture.client().getId(), reservation.getReference());
 
         Promotion spentPromotion = this.promotionRepository.findById(fixture.promotion().getId()).orElseThrow();
         assertEquals(0, spentPromotion.getUsageCount());
@@ -106,12 +108,14 @@ class PromotionServiceIT {
         Organizer organizer = this.organizerRepository.save(Organizer.builder()
                 .name("Organizer " + label)
                 .email("organizer-" + suffix + "@it.eventpro.dev")
+                .password(TestPasswords.ENCODED)
                 .organisationName("Organisation " + label)
                 .build());
 
         Client client = this.clientRepository.save(Client.builder()
                 .name("Client " + label)
                 .email("client-" + suffix + "@it.eventpro.dev")
+                .password(TestPasswords.ENCODED)
                 .phone("+000000001")
                 .build());
 
@@ -123,7 +127,7 @@ class PromotionServiceIT {
                 .salesOpeningDate(now.minus(1, ChronoUnit.HOURS))
                 .salesClosingDate(now.plus(1, ChronoUnit.HOURS))
                 .capacity(100)
-                .organizer(organizer)
+                .owner(organizer)
                 .build());
         event.transitionTo(EventStatus.PUBLISHED);
         this.eventRepository.save(event);

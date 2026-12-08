@@ -1,5 +1,7 @@
 package com.eventpro.service;
 
+import com.eventpro.TestPasswords;
+
 import com.eventpro.TestcontainersConfiguration;
 import com.eventpro.domain.enums.EventStatus;
 import com.eventpro.domain.enums.PaymentStatus;
@@ -83,7 +85,7 @@ class EventServiceRulesIT {
 
         assertNotNull(created.getId());
         assertEquals(EventStatus.DRAFT, created.getStatus());
-        assertEquals(organizer.getId(), created.getOrganizer().getId());
+        assertEquals(organizer.getId(), created.getOwner().getId());
         assertTrue(this.eventRepository.findById(created.getId()).isPresent());
     }
 
@@ -139,7 +141,7 @@ class EventServiceRulesIT {
         request.setCapacity(90);
 
         IllegalEventStateException failure = assertThrows(IllegalEventStateException.class,
-                () -> this.eventService.update(event.getOrganizer().getId(), event.getId(), request));
+                () -> this.eventService.update(event.getOwner().getId(), event.getId(), request));
 
         assertTrue(failure.getMessage().contains("title"));
         assertTrue(failure.getMessage().contains("startDate"));
@@ -156,7 +158,7 @@ class EventServiceRulesIT {
         request.setDescription("New description");
         request.setLocation("New hall");
 
-        Event updated = this.eventService.update(event.getOrganizer().getId(), event.getId(), request);
+        Event updated = this.eventService.update(event.getOwner().getId(), event.getId(), request);
 
         assertEquals("New description", updated.getDescription());
         assertEquals("New hall", updated.getLocation());
@@ -180,7 +182,7 @@ class EventServiceRulesIT {
         Event event = this.event(this.organizer("publish"), "publish", 100);
         this.category(event, 10, 2);
 
-        Event published = this.eventService.publish(event.getOrganizer().getId(), event.getId());
+        Event published = this.eventService.publish(event.getOwner().getId(), event.getId());
 
         assertEquals(EventStatus.PUBLISHED, published.getStatus());
         assertEquals(EventStatus.PUBLISHED,
@@ -192,7 +194,7 @@ class EventServiceRulesIT {
         Event event = this.publishedEvent("alreadyPublished", 100);
 
         assertThrows(IllegalEventStateException.class,
-                () -> this.eventService.publish(event.getOrganizer().getId(), event.getId()));
+                () -> this.eventService.publish(event.getOwner().getId(), event.getId()));
     }
 
     @Test
@@ -206,7 +208,7 @@ class EventServiceRulesIT {
                 .salesOpeningDate(now.minus(10, ChronoUnit.DAYS))
                 .salesClosingDate(now.minus(1, ChronoUnit.DAYS))
                 .capacity(100)
-                .organizer(organizer)
+                .owner(organizer)
                 .build());
         this.category(event, 10, 2);
 
@@ -226,7 +228,7 @@ class EventServiceRulesIT {
                 .salesOpeningDate(now.minus(30, ChronoUnit.DAYS))
                 .salesClosingDate(now.plus(1, ChronoUnit.HOURS))
                 .capacity(100)
-                .organizer(organizer)
+                .owner(organizer)
                 .build());
         this.category(event, 10, 2);
 
@@ -239,7 +241,7 @@ class EventServiceRulesIT {
         Event event = this.event(this.organizer("noCategory"), "noCategory", 100);
 
         IllegalEventStateException failure = assertThrows(IllegalEventStateException.class,
-                () -> this.eventService.publish(event.getOrganizer().getId(), event.getId()));
+                () -> this.eventService.publish(event.getOwner().getId(), event.getId()));
 
         assertTrue(failure.getMessage().contains("ticket category"));
     }
@@ -271,7 +273,7 @@ class EventServiceRulesIT {
         Event event = this.event(this.organizer("endDraft"), "endDraft", 100);
 
         assertThrows(IllegalEventStateException.class,
-                () -> this.eventService.end(event.getOrganizer().getId(), event.getId()));
+                () -> this.eventService.end(event.getOwner().getId(), event.getId()));
     }
 
     @Test
@@ -279,7 +281,7 @@ class EventServiceRulesIT {
         Event event = this.publishedEvent("notStarted", 100);
 
         ValidationException failure = assertThrows(ValidationException.class,
-                () -> this.eventService.end(event.getOrganizer().getId(), event.getId()));
+                () -> this.eventService.end(event.getOwner().getId(), event.getId()));
 
         assertTrue(failure.getMessage().contains("not started"));
     }
@@ -296,7 +298,7 @@ class EventServiceRulesIT {
                 .salesOpeningDate(this.clock.instant().minus(10, ChronoUnit.DAYS))
                 .salesClosingDate(this.clock.instant().minus(1, ChronoUnit.DAYS))
                 .capacity(100)
-                .organizer(organizer)
+                .owner(organizer)
                 .status(EventStatus.PUBLISHED)
                 .build());
 
@@ -332,7 +334,7 @@ class EventServiceRulesIT {
         Event owned = this.event(owner, "owned", 100);
         this.event(other, "other", 100);
 
-        Page<Event> page = this.eventService.findByOrganizer(owner.getId(), PageRequest.of(0, 10));
+        Page<Event> page = this.eventService.findByOwner(owner.getId(), PageRequest.of(0, 10));
 
         assertEquals(1, page.getTotalElements());
         assertEquals(owned.getId(), page.getContent().getFirst().getId());
@@ -396,6 +398,7 @@ class EventServiceRulesIT {
         return this.organizerRepository.save(Organizer.builder()
                 .name("Organizer " + label)
                 .email("organizer-" + label + "-" + UUID.randomUUID() + "@it.eventpro.dev")
+                .password(TestPasswords.ENCODED)
                 .organisationName("Organisation " + label)
                 .build());
     }
@@ -404,6 +407,7 @@ class EventServiceRulesIT {
         return this.clientRepository.save(Client.builder()
                 .name("Client " + label)
                 .email("client-" + label + "-" + UUID.randomUUID() + "@it.eventpro.dev")
+                .password(TestPasswords.ENCODED)
                 .build());
     }
 
@@ -416,7 +420,7 @@ class EventServiceRulesIT {
                 .salesOpeningDate(now.minus(1, ChronoUnit.HOURS))
                 .salesClosingDate(now.plus(1, ChronoUnit.HOURS))
                 .capacity(capacity)
-                .organizer(organizer)
+                .owner(organizer)
                 .build());
     }
 
