@@ -4,6 +4,7 @@ import com.eventpro.dto.response.users.ClientResponse;
 import com.eventpro.dto.response.users.OrganizerResponse;
 import com.eventpro.dto.response.users.UserSummaryResponse;
 import com.eventpro.entity.users.*;
+import com.eventpro.security.Role;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.mapstruct.MappingConstants;
@@ -18,12 +19,6 @@ public interface UserMapper {
     OrganizerResponse toOrganizer(Organizer organizer);
 
     default String roleOf(User user) {
-        return switch (user) {
-            case Client _ -> "CLIENT";
-            case Organizer _ -> "ORGANIZER";
-            case ControlAgent _ -> "AGENT";
-            case Administrator _ -> "ADMIN";
-            default -> throw new IllegalStateException("Unknown user type: " + user.getClass());
-        };
+        return Role.of(user).name();
     }
 }

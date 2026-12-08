@@ -34,8 +34,8 @@ public class PaymentService {
     private final TicketService ticketService;
     private final Clock clock;
 
-    public Payment initiate(Long clientId, Long eventId, String reference) {
-        Reservation reservation = this.requireLockedReservation(clientId, eventId, reference);
+    public Payment initiate(Long clientId, String reference) {
+        Reservation reservation = this.requireLockedReservation(clientId, reference);
 
         if (reservation.getStatus() != ReservationStatus.PENDING_PAYMENT)
             throw new IllegalReservationStateException();
@@ -50,8 +50,8 @@ public class PaymentService {
         return this.createPendingPayment(reservation);
     }
 
-    public Payment confirm(Long clientId, Long eventId, String reference, String idempotencyKey) {
-        Reservation reservation = this.requireLockedReservation(clientId, eventId, reference);
+    public Payment confirm(Long clientId, String reference, String idempotencyKey) {
+        Reservation reservation = this.requireLockedReservation(clientId, reference);
 
         Payment payment = this.paymentRepository.findWithLockByReservationId(reservation.getId())
                 .orElseThrow(() -> new IdempotencyConflictException("No payment exists for this reservation"));
@@ -75,32 +75,28 @@ public class PaymentService {
     }
 
     @Transactional(readOnly = true)
-    public Payment getPayment(Long clientId, Long eventId, String reference) {
-        Reservation reservation = this.findOwnedReservation(clientId, eventId, reference);
+    public Payment getPayment(Long clientId, String reference) {
+        Reservation reservation = this.findOwnedReservation(clientId, reference);
         return this.paymentRepository.findByReservationId(reservation.getId())
                 .orElseThrow(() -> new ResourceNotFoundException("Payment for reservation " + reference + " not found"));
     }
 
-    private Reservation requireLockedReservation(Long clientId, Long eventId, String reference) {
+    private Reservation requireLockedReservation(Long clientId, String reference) {
         Reservation reservation = this.reservationRepository.findWithLockByReference(reference)
                 .orElseThrow(() -> new ResourceNotFoundException("Reservation " + reference + " not found"));
-        PaymentService.checkOwnership(reservation, clientId, eventId, reference);
+        PaymentService.checkOwnership(reservation, clientId, reference);
         return reservation;
     }
 
-    private Reservation findOwnedReservation(Long clientId, Long eventId, String reference) {
+    private Reservation findOwnedReservation(Long clientId, String reference) {
         Reservation reservation = this.reservationRepository.findByReference(reference)
                 .orElseThrow(() -> new ResourceNotFoundException("Reservation " + reference + " not found"));
-        PaymentService.checkOwnership(reservation, clientId, eventId, reference);
+        PaymentService.checkOwnership(reservation, clientId, reference);
         return reservation;
     }
 
-    private static void checkOwnership(Reservation reservation, Long clientId, Long eventId, String reference) {
-        boolean belongsToClientAndEvent = reservation.getClient().getId().equals(clientId)
-                && reservation.getReservationLines().stream()
-                        .allMatch(reservationLine -> reservationLine.getEventTicketCategory().getEvent().getId().equals(eventId));
-
-        if (!belongsToClientAndEvent)
+    private static void checkOwnership(Reservation reservation, Long clientId, String reference) {
+        if (!reservation.getClient().getId().equals(clientId))
             throw new ResourceNotFoundException("Reservation " + reference + " not found");
     }
 

@@ -38,8 +38,8 @@ public class EventTicketCategoryService {
     public record CategoryStock(EventTicketCategory category, long reservedQuantity, long soldQuantity, long availableQuantity) {}
 
     @Transactional(readOnly = true)
-    public List<CategoryStock> list(Long organizerId, Long eventId) {
-        this.eventService.ownedEvent(organizerId, eventId);
+    public List<CategoryStock> list(Long ownerId, Long eventId) {
+        this.eventService.ownedEvent(ownerId, eventId);
         List<EventTicketCategory> categories = this.eventTicketCategoryRepository.findByEventId(eventId);
 
         Map<Long, ReservationLineRepository.CategoryStockSum> sumsByCategoryId = new HashMap<>();
@@ -75,8 +75,8 @@ public class EventTicketCategoryService {
         return availableByEventId;
     }
 
-    public EventTicketCategoryService.CategoryStock attach(Long organizerId, Long eventId, AttachTicketCategoryRequest dto) throws ValidationException {
-        Event event = this.eventService.lockOwnedEvent(organizerId, eventId);
+    public EventTicketCategoryService.CategoryStock attach(Long ownerId, Long eventId, AttachTicketCategoryRequest dto) throws ValidationException {
+        Event event = this.eventService.lockOwnedEvent(ownerId, eventId);
         EventTicketCategoryService.requireDraft(event, "Categories can only be attached while the event is DRAFT");
 
         TicketCategory ticketCategory = this.ticketCategoryService.findOrCreate(dto.getName()).ticketCategory();
@@ -104,8 +104,8 @@ public class EventTicketCategoryService {
         return new EventTicketCategoryService.CategoryStock(eventCategory, 0L, 0L, eventCategory.getTotalQuantity());
     }
 
-    public CategoryStock update(Long organizerId, Long eventId, Long eventCategoryId, UpdateTicketCategoryRequest dto) throws ValidationException {
-        Event event = this.eventService.lockOwnedEvent(organizerId, eventId);
+    public CategoryStock update(Long ownerId, Long eventId, Long eventCategoryId, UpdateTicketCategoryRequest dto) throws ValidationException {
+        Event event = this.eventService.lockOwnedEvent(ownerId, eventId);
         event.requireModifiable();
 
         EventTicketCategory eventCategory = this.findEventCategory(eventId, eventCategoryId);
@@ -138,14 +138,14 @@ public class EventTicketCategoryService {
 
         this.mapper.updateEntity(dto, eventCategory);
 
-        return this.list(organizerId, eventId).stream()
+        return this.list(ownerId, eventId).stream()
                 .filter(stock -> stock.category().getId().equals(eventCategoryId))
                 .findFirst()
                 .orElseThrow();
     }
 
-    public void remove(Long organizerId, Long eventId, Long eventCategoryId) {
-        Event event = this.eventService.lockOwnedEvent(organizerId, eventId);
+    public void remove(Long ownerId, Long eventId, Long eventCategoryId) {
+        Event event = this.eventService.lockOwnedEvent(ownerId, eventId);
         EventTicketCategoryService.requireDraft(event, "Categories can only be removed while the event is DRAFT");
         EventTicketCategory eventCategory = this.findEventCategory(eventId, eventCategoryId);
 

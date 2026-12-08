@@ -19,8 +19,8 @@ public class DashboardService {
     private final ReservationLineRepository reservationLineRepository;
     private final ReservationRepository reservationRepository;
 
-    public List<EventSalesSummary> organizerSales(Long organizerId) {
-        return this.reservationLineRepository.sumSalesByOrganizerId(organizerId).stream()
+    public List<EventSalesSummary> organizerSales(Long ownerId) {
+        return this.reservationLineRepository.sumSalesByOwnerId(ownerId).stream()
                 .map(salesSum -> new DashboardService.EventSalesSummary(
                         salesSum.getEventId(),
                         salesSum.getTitle(),
