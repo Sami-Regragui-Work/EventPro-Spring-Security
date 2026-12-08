@@ -39,3 +39,13 @@ scripts/
 
 # Sonar scanner working directory
 /.sonar/
+
+### Postman local workspace mirror (keep the exported collection JSON) ###
+.postman/
+postman/collections/
+postman/globals/
+postman/environments/
+postman/documents/
+postman/flows/
+postman/mocks/
+postman/specs/
