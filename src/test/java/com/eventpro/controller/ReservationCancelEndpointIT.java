@@ -1,5 +1,9 @@
 package com.eventpro.controller;
 
+import com.eventpro.TestPasswords;
+
+import com.eventpro.ReservationRequests;
+
 import com.eventpro.TestcontainersConfiguration;
 import com.eventpro.domain.enums.EventStatus;
 import com.eventpro.domain.enums.ReservationStatus;
@@ -78,12 +82,14 @@ class ReservationCancelEndpointIT {
         Organizer organizer = this.organizerRepository.save(Organizer.builder()
                 .name("Organizer cancel")
                 .email("organizer-" + suffix + "@it.eventpro.dev")
+                .password(TestPasswords.ENCODED)
                 .organisationName("Organisation cancel")
                 .build());
 
         Client client = this.clientRepository.save(Client.builder()
                 .name("Client cancel")
                 .email("client-" + suffix + "@it.eventpro.dev")
+                .password(TestPasswords.ENCODED)
                 .phone("+000000001")
                 .build());
 
@@ -95,7 +101,7 @@ class ReservationCancelEndpointIT {
                 .salesOpeningDate(now.minus(1, ChronoUnit.HOURS))
                 .salesClosingDate(now.plus(1, ChronoUnit.HOURS))
                 .capacity(100)
-                .organizer(organizer)
+                .owner(organizer)
                 .build());
         event.transitionTo(EventStatus.PUBLISHED);
         this.eventRepository.save(event);
@@ -116,11 +122,12 @@ class ReservationCancelEndpointIT {
         CreateReservationRequest createRequest = new CreateReservationRequest();
         createRequest.setReservationLines(List.of(line));
 
-        var reservation = this.reservationService.create(client.getId(), event.getId(), createRequest);
+        var reservation = this.reservationService.create(client.getId(), ReservationRequests.forEvent(createRequest, event.getId()));
         assertEquals(ReservationStatus.PENDING_PAYMENT, reservation.getStatus());
 
-        this.mockMvc.perform(post("/api/clients/{clientId}/events/{eventId}/reservations/{reference}/cancel",
-                        client.getId(), event.getId(), reservation.getReference()))
+        this.mockMvc.perform(post("/api/v1/reservations/{reference}/cancel", reservation.getReference())
+                .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.httpBasic(
+                        client.getEmail(), TestPasswords.RAW)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("CANCELED"))
                 .andExpect(jsonPath("$.reference").value(reservation.getReference()));

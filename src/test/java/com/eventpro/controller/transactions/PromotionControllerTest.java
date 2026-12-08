@@ -7,9 +7,13 @@ import com.eventpro.entity.transactions.Promotion;
 import com.eventpro.exception.conflict.PromotionInUseException;
 import com.eventpro.exception.notfound.ResourceNotFoundException;
 import com.eventpro.mapper.PromotionMapper;
+import com.eventpro.security.CurrentUserResolver;
+import com.eventpro.security.Role;
+import com.eventpro.security.WithEventProUser;
 import com.eventpro.service.PromotionService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
@@ -32,7 +36,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(PromotionController.class)
-@Import(ClockConfig.class)
+@Import({ClockConfig.class, CurrentUserResolver.class})
+@AutoConfigureMockMvc(addFilters = false)
+@WithEventProUser(id = 1, role = Role.ORGANIZER)
 class PromotionControllerTest {
 
     @Autowired
@@ -75,7 +81,7 @@ class PromotionControllerTest {
         given(this.service.create(eq(1L), eq(1L), any())).willReturn(promotion);
         given(this.mapper.toResponse(promotion)).willReturn(this.response());
 
-        this.mockMvc.perform(post("/api/organizers/1/events/1/promotions")
+        this.mockMvc.perform(post("/api/v1/events/1/promotions")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"discountType\":\"PERCENTAGE\",\"discountValue\":10,\"startDate\":\"2026-01-01\",\"endDate\":\"2026-12-31\",\"usageLimit\":100}"))
                 .andExpect(status().isCreated())
@@ -85,7 +91,7 @@ class PromotionControllerTest {
 
     @Test
     void createWithUnknownDiscountTypeReturns400() throws Exception {
-        this.mockMvc.perform(post("/api/organizers/1/events/1/promotions")
+        this.mockMvc.perform(post("/api/v1/events/1/promotions")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"discountType\":\"MAGIC\",\"discountValue\":10,\"startDate\":\"2026-01-01\",\"endDate\":\"2026-12-31\",\"usageLimit\":100}"))
                 .andExpect(status().isBadRequest())
@@ -94,7 +100,7 @@ class PromotionControllerTest {
 
     @Test
     void createWithZeroDiscountValueReturns400WithFieldErrors() throws Exception {
-        this.mockMvc.perform(post("/api/organizers/1/events/1/promotions")
+        this.mockMvc.perform(post("/api/v1/events/1/promotions")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"discountType\":\"PERCENTAGE\",\"discountValue\":0,\"startDate\":\"2026-01-01\",\"endDate\":\"2026-12-31\",\"usageLimit\":100}"))
                 .andExpect(status().isBadRequest())
@@ -107,7 +113,7 @@ class PromotionControllerTest {
         given(this.service.list(1L, 1L)).willReturn(List.of(promotion));
         given(this.mapper.toResponse(promotion)).willReturn(this.response());
 
-        this.mockMvc.perform(get("/api/organizers/1/events/1/promotions"))
+        this.mockMvc.perform(get("/api/v1/events/1/promotions"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].code").value("PROMO10"))
                 .andExpect(jsonPath("$.length()").value(1));
@@ -115,7 +121,7 @@ class PromotionControllerTest {
 
     @Test
     void deleteReturns204() throws Exception {
-        this.mockMvc.perform(delete("/api/organizers/1/events/1/promotions/5"))
+        this.mockMvc.perform(delete("/api/v1/events/1/promotions/5"))
                 .andExpect(status().isNoContent());
     }
 
@@ -123,19 +129,19 @@ class PromotionControllerTest {
     void deleteWhenPromotionInUseReturns409Shape() throws Exception {
         willThrow(new PromotionInUseException("Promotion 5 is attached to reservations")).given(this.service).delete(anyLong(), anyLong(), anyLong());
 
-        this.mockMvc.perform(delete("/api/organizers/1/events/1/promotions/5"))
+        this.mockMvc.perform(delete("/api/v1/events/1/promotions/5"))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.status").value(409))
                 .andExpect(jsonPath("$.error").value("Conflict"))
                 .andExpect(jsonPath("$.message").value("Promotion 5 is attached to reservations"))
-                .andExpect(jsonPath("$.path").value("/api/organizers/1/events/1/promotions/5"));
+                .andExpect(jsonPath("$.path").value("/api/v1/events/1/promotions/5"));
     }
 
     @Test
     void deleteWhenUnknownReturns404Shape() throws Exception {
         willThrow(new ResourceNotFoundException("Promotion 5 not found")).given(this.service).delete(anyLong(), anyLong(), anyLong());
 
-        this.mockMvc.perform(delete("/api/organizers/1/events/1/promotions/5"))
+        this.mockMvc.perform(delete("/api/v1/events/1/promotions/5"))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.status").value(404))
                 .andExpect(jsonPath("$.error").value("Not Found"))

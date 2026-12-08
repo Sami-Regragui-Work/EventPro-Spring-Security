@@ -1,5 +1,9 @@
 package com.eventpro.service;
 
+import com.eventpro.TestPasswords;
+
+import com.eventpro.ReservationRequests;
+
 import com.eventpro.TestcontainersConfiguration;
 import com.eventpro.domain.enums.DiscountType;
 import com.eventpro.domain.enums.EventStatus;
@@ -94,8 +98,7 @@ class ReservationServiceRulesIT {
                 this.clock.instant().plus(2, ChronoUnit.HOURS), this.clock.instant().plus(30, ChronoUnit.DAYS));
 
         assertThrows(IllegalEventStateException.class,
-                () -> this.reservationService.create(fixture.client().getId(), fixture.event().getId(),
-                        this.request(fixture.category().getId(), 1, null)));
+                () -> this.reservationService.create(fixture.client().getId(), ReservationRequests.forEvent(this.request(fixture.category().getId(), 1, null), fixture.event().getId())));
     }
 
     @Test
@@ -104,8 +107,7 @@ class ReservationServiceRulesIT {
                 this.clock.instant().minus(1, ChronoUnit.HOURS), this.clock.instant().plus(30, ChronoUnit.DAYS));
 
         assertThrows(IllegalEventStateException.class,
-                () -> this.reservationService.create(fixture.client().getId(), fixture.event().getId(),
-                        this.request(fixture.category().getId(), 1, null)));
+                () -> this.reservationService.create(fixture.client().getId(), ReservationRequests.forEvent(this.request(fixture.category().getId(), 1, null), fixture.event().getId())));
     }
 
     @Test
@@ -116,7 +118,7 @@ class ReservationServiceRulesIT {
         request.setReservationLines(List.of());
 
         assertThrows(ValidationException.class,
-                () -> this.reservationService.create(fixture.client().getId(), fixture.event().getId(), request));
+                () -> this.reservationService.create(fixture.client().getId(), ReservationRequests.forEvent(request, fixture.event().getId())));
     }
 
     @Test
@@ -128,7 +130,7 @@ class ReservationServiceRulesIT {
         request.setReservationLines(List.of(line, this.line(fixture.category().getId(), 1)));
 
         assertThrows(ValidationException.class,
-                () -> this.reservationService.create(fixture.client().getId(), fixture.event().getId(), request));
+                () -> this.reservationService.create(fixture.client().getId(), ReservationRequests.forEvent(request, fixture.event().getId())));
     }
 
     @Test
@@ -137,20 +139,17 @@ class ReservationServiceRulesIT {
         Fixture other = this.fixture("foreignOther", 10, 10);
 
         assertThrows(ResourceNotFoundException.class,
-                () -> this.reservationService.create(fixture.client().getId(), fixture.event().getId(),
-                        this.request(other.category().getId(), 1, null)));
+                () -> this.reservationService.create(fixture.client().getId(), ReservationRequests.forEvent(this.request(other.category().getId(), 1, null), fixture.event().getId())));
     }
 
     @Test
     void createRejectsACategoryThatIsSoldOut() throws ValidationException {
         Fixture fixture = this.fixture("soldOut", 1, 10);
 
-        this.reservationService.create(fixture.client().getId(), fixture.event().getId(),
-                this.request(fixture.category().getId(), 1, null));
+        this.reservationService.create(fixture.client().getId(), ReservationRequests.forEvent(this.request(fixture.category().getId(), 1, null), fixture.event().getId()));
 
         assertThrows(InsufficientStockException.class,
-                () -> this.reservationService.create(fixture.client().getId(), fixture.event().getId(),
-                        this.request(fixture.category().getId(), 1, null)));
+                () -> this.reservationService.create(fixture.client().getId(), ReservationRequests.forEvent(this.request(fixture.category().getId(), 1, null), fixture.event().getId())));
     }
 
     @Test
@@ -158,8 +157,7 @@ class ReservationServiceRulesIT {
         Fixture fixture = this.fixture("unknownPromo", 10, 10);
 
         assertThrows(ResourceNotFoundException.class,
-                () -> this.reservationService.create(fixture.client().getId(), fixture.event().getId(),
-                        this.request(fixture.category().getId(), 1, "NOPE")));
+                () -> this.reservationService.create(fixture.client().getId(), ReservationRequests.forEvent(this.request(fixture.category().getId(), 1, "NOPE"), fixture.event().getId())));
     }
 
     @Test
@@ -177,8 +175,7 @@ class ReservationServiceRulesIT {
                 .build());
 
         assertThrows(PromotionUnavailableException.class,
-                () -> this.reservationService.create(fixture.client().getId(), fixture.event().getId(),
-                        this.request(fixture.category().getId(), 1, "old")));
+                () -> this.reservationService.create(fixture.client().getId(), ReservationRequests.forEvent(this.request(fixture.category().getId(), 1, "old"), fixture.event().getId())));
     }
 
     @Test
@@ -186,29 +183,25 @@ class ReservationServiceRulesIT {
         Fixture fixture = this.fixture("unknownRef", 10, 10);
 
         assertThrows(ResourceNotFoundException.class,
-                () -> this.reservationService.getByReference(fixture.client().getId(), fixture.event().getId(), "RSV-MISSING"));
+                () -> this.reservationService.getByReference(fixture.client().getId(), "RSV-MISSING"));
     }
 
     @Test
     void getByReferenceRejectsAReservationOfAnotherClient() throws ValidationException {
         Fixture fixture = this.fixture("foreignRef", 10, 10);
-        Reservation reservation = this.reservationService.create(fixture.client().getId(), fixture.event().getId(),
-                this.request(fixture.category().getId(), 1, null));
+        Reservation reservation = this.reservationService.create(fixture.client().getId(), ReservationRequests.forEvent(this.request(fixture.category().getId(), 1, null), fixture.event().getId()));
         Client intruder = this.client("foreignRefIntruder");
 
         assertThrows(ResourceNotFoundException.class,
-                () -> this.reservationService.getByReference(intruder.getId(), fixture.event().getId(),
-                        reservation.getReference()));
+                () -> this.reservationService.getByReference(intruder.getId(), reservation.getReference()));
     }
 
     @Test
     void cancelByClientCancelsAPendingReservation() throws ValidationException {
         Fixture fixture = this.fixture("cancelPending", 10, 10);
-        Reservation reservation = this.reservationService.create(fixture.client().getId(), fixture.event().getId(),
-                this.request(fixture.category().getId(), 1, null));
+        Reservation reservation = this.reservationService.create(fixture.client().getId(), ReservationRequests.forEvent(this.request(fixture.category().getId(), 1, null), fixture.event().getId()));
 
-        Reservation canceled = this.reservationService.cancelByClient(
-                fixture.client().getId(), fixture.event().getId(), reservation.getReference());
+        Reservation canceled = this.reservationService.cancelByClient(fixture.client().getId(), reservation.getReference());
 
         assertEquals(ReservationStatus.CANCELED, canceled.getStatus());
         assertEquals(ReservationStatus.CANCELED,
@@ -218,12 +211,10 @@ class ReservationServiceRulesIT {
     @Test
     void cancelByClientRefundsAConfirmedReservationMoreThanTwoDaysAhead() throws ValidationException {
         Fixture fixture = this.fixture("cancelConfirmed", 10, 10);
-        Reservation reservation = this.reservationService.create(fixture.client().getId(), fixture.event().getId(),
-                this.request(fixture.category().getId(), 1, null));
+        Reservation reservation = this.reservationService.create(fixture.client().getId(), ReservationRequests.forEvent(this.request(fixture.category().getId(), 1, null), fixture.event().getId()));
         this.confirm(reservation);
 
-        Reservation canceled = this.reservationService.cancelByClient(
-                fixture.client().getId(), fixture.event().getId(), reservation.getReference());
+        Reservation canceled = this.reservationService.cancelByClient(fixture.client().getId(), reservation.getReference());
 
         assertEquals(ReservationStatus.CANCELED, canceled.getStatus());
         assertEquals(1, this.refundRepository.count());
@@ -233,32 +224,27 @@ class ReservationServiceRulesIT {
     void cancelByClientRejectsAConfirmedReservationWithinTwoDays() throws ValidationException {
         Fixture near = this.fixture("cancelLate", 10, 10, this.clock.instant().minus(1, ChronoUnit.HOURS),
                 this.clock.instant().plus(1, ChronoUnit.HOURS), this.clock.instant().plus(1, ChronoUnit.DAYS));
-        Reservation reservation = this.reservationService.create(near.client().getId(), near.event().getId(),
-                this.request(near.category().getId(), 1, null));
+        Reservation reservation = this.reservationService.create(near.client().getId(), ReservationRequests.forEvent(this.request(near.category().getId(), 1, null), near.event().getId()));
         this.confirm(reservation);
 
         assertThrows(CancellationTooLateException.class,
-                () -> this.reservationService.cancelByClient(near.client().getId(), near.event().getId(),
-                        reservation.getReference()));
+                () -> this.reservationService.cancelByClient(near.client().getId(), reservation.getReference()));
     }
 
     @Test
     void cancelByClientRejectsAnAlreadyCanceledReservation() throws ValidationException {
         Fixture fixture = this.fixture("cancelTwice", 10, 10);
-        Reservation reservation = this.reservationService.create(fixture.client().getId(), fixture.event().getId(),
-                this.request(fixture.category().getId(), 1, null));
-        this.reservationService.cancelByClient(fixture.client().getId(), fixture.event().getId(), reservation.getReference());
+        Reservation reservation = this.reservationService.create(fixture.client().getId(), ReservationRequests.forEvent(this.request(fixture.category().getId(), 1, null), fixture.event().getId()));
+        this.reservationService.cancelByClient(fixture.client().getId(), reservation.getReference());
 
         assertThrows(IllegalReservationStateException.class,
-                () -> this.reservationService.cancelByClient(fixture.client().getId(), fixture.event().getId(),
-                        reservation.getReference()));
+                () -> this.reservationService.cancelByClient(fixture.client().getId(), reservation.getReference()));
     }
 
     @Test
     void expireLeavesANotYetExpiredReservationPending() throws ValidationException {
         Fixture fixture = this.fixture("notExpired", 10, 10);
-        Reservation reservation = this.reservationService.create(fixture.client().getId(), fixture.event().getId(),
-                this.request(fixture.category().getId(), 1, null));
+        Reservation reservation = this.reservationService.create(fixture.client().getId(), ReservationRequests.forEvent(this.request(fixture.category().getId(), 1, null), fixture.event().getId()));
 
         this.reservationService.expire(reservation.getId());
 
@@ -280,8 +266,7 @@ class ReservationServiceRulesIT {
                 .usageCount(0)
                 .event(fixture.event())
                 .build());
-        Reservation reservation = this.reservationService.create(fixture.client().getId(), fixture.event().getId(),
-                this.request(fixture.category().getId(), 1, "expiring"));
+        Reservation reservation = this.reservationService.create(fixture.client().getId(), ReservationRequests.forEvent(this.request(fixture.category().getId(), 1, "expiring"), fixture.event().getId()));
         reservation.setExpirationDate(this.clock.instant().minusSeconds(1));
         this.reservationRepository.save(reservation);
 
@@ -309,6 +294,7 @@ class ReservationServiceRulesIT {
         return this.clientRepository.save(Client.builder()
                 .name("Client " + label)
                 .email("client-" + label + "-" + UUID.randomUUID() + "@it.eventpro.dev")
+                .password(TestPasswords.ENCODED)
                 .build());
     }
 
@@ -324,6 +310,7 @@ class ReservationServiceRulesIT {
         Organizer organizer = this.organizerRepository.save(Organizer.builder()
                 .name("Organizer " + label)
                 .email("organizer-" + suffix + "@it.eventpro.dev")
+                .password(TestPasswords.ENCODED)
                 .organisationName("Organisation " + label)
                 .build());
 
@@ -336,7 +323,7 @@ class ReservationServiceRulesIT {
                 .salesOpeningDate(salesOpen)
                 .salesClosingDate(salesClose)
                 .capacity(100)
-                .organizer(organizer)
+                .owner(organizer)
                 .build());
         event.transitionTo(EventStatus.PUBLISHED);
         event = this.eventRepository.save(event);

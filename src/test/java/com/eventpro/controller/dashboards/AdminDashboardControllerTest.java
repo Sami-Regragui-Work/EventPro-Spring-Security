@@ -5,9 +5,13 @@ import com.eventpro.domain.enums.ReservationStatus;
 import com.eventpro.dto.response.reservations.ReservationResponse;
 import com.eventpro.entity.reservations.Reservation;
 import com.eventpro.mapper.ReservationMapper;
+import com.eventpro.security.CurrentUserResolver;
+import com.eventpro.security.Role;
+import com.eventpro.security.WithEventProUser;
 import com.eventpro.service.DashboardService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.data.domain.PageImpl;
@@ -26,7 +30,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(AdminDashboardController.class)
-@Import(ClockConfig.class)
+@Import({ClockConfig.class, CurrentUserResolver.class})
+@AutoConfigureMockMvc(addFilters = false)
+@WithEventProUser(id = 1, role = Role.ADMIN)
 class AdminDashboardControllerTest {
 
     @Autowired
@@ -51,7 +57,7 @@ class AdminDashboardControllerTest {
                         .totalAmount(new BigDecimal("120.00"))
                         .build());
 
-        this.mockMvc.perform(get("/api/admin/dashboard/reservations"))
+        this.mockMvc.perform(get("/api/v1/admin/dashboard/reservations"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content[0].reference").value("RES-B3C9D2"))
                 .andExpect(jsonPath("$.content[0].status").value("CONFIRMED"))
@@ -66,7 +72,7 @@ class AdminDashboardControllerTest {
         given(this.service.reservationHistory(any()))
                 .willReturn(new PageImpl<>(List.of(), PageRequest.of(0, 5), 0));
 
-        this.mockMvc.perform(get("/api/admin/dashboard/reservations").param("size", "5"))
+        this.mockMvc.perform(get("/api/v1/admin/dashboard/reservations").param("size", "5"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.size").value(5))
                 .andExpect(jsonPath("$.totalElements").value(0));

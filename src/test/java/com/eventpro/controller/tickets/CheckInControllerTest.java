@@ -8,9 +8,13 @@ import com.eventpro.exception.conflict.TicketAlreadyUsedException;
 import com.eventpro.exception.conflict.TicketCancelledException;
 import com.eventpro.exception.notfound.ResourceNotFoundException;
 import com.eventpro.mapper.TicketMapper;
+import com.eventpro.security.CurrentUserResolver;
+import com.eventpro.security.Role;
+import com.eventpro.security.WithEventProUser;
 import com.eventpro.service.CheckInService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
@@ -25,10 +29,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(CheckInController.class)
-@Import(ClockConfig.class)
+@Import({ClockConfig.class, CurrentUserResolver.class})
+@AutoConfigureMockMvc(addFilters = false)
+@WithEventProUser(id = 1, role = Role.AGENT_CONTROLE)
 class CheckInControllerTest {
 
-    private static final String SCAN_PATH = "/api/agents/1/checkin/scan";
+    private static final String SCAN_PATH = "/api/v1/check-in/scan";
 
     @Autowired
     private MockMvc mockMvc;

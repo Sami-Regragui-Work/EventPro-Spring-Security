@@ -1,5 +1,7 @@
 package com.eventpro.service;
 
+import com.eventpro.TestPasswords;
+
 import com.eventpro.TestcontainersConfiguration;
 import com.eventpro.domain.enums.EventStatus;
 import com.eventpro.dto.request.tickets.AttachTicketCategoryRequest;
@@ -70,6 +72,7 @@ class EventTicketCategoryServiceIT {
         Organizer organizer = this.organizerRepository.save(Organizer.builder()
                 .name("Organizer attach")
                 .email("organizer-" + suffix + "@it.eventpro.dev")
+                .password(TestPasswords.ENCODED)
                 .organisationName("Organisation attach")
                 .build());
 
@@ -81,7 +84,7 @@ class EventTicketCategoryServiceIT {
                 .salesOpeningDate(now.minusSeconds(3_600))
                 .salesClosingDate(now.plusSeconds(3_600))
                 .capacity(600)
-                .organizer(organizer)
+                .owner(organizer)
                 .build());
 
         AttachTicketCategoryRequest attachRequest = new AttachTicketCategoryRequest();

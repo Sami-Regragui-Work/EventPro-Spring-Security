@@ -1,9 +1,13 @@
 package com.eventpro.controller.dashboards;
 
 import com.eventpro.config.ClockConfig;
+import com.eventpro.security.CurrentUserResolver;
+import com.eventpro.security.Role;
+import com.eventpro.security.WithEventProUser;
 import com.eventpro.service.DashboardService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -18,7 +22,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(OrganizerDashboardController.class)
-@Import(ClockConfig.class)
+@Import({ClockConfig.class, CurrentUserResolver.class})
+@AutoConfigureMockMvc(addFilters = false)
+@WithEventProUser(id = 1, role = Role.ORGANIZER)
 class OrganizerDashboardControllerTest {
 
     @Autowired
@@ -34,7 +40,7 @@ class OrganizerDashboardControllerTest {
                 new DashboardService.EventSalesSummary(2L, "Workshop", 3, new BigDecimal("150.00"))
         ));
 
-        this.mockMvc.perform(get("/api/organizers/1/dashboard/sales"))
+        this.mockMvc.perform(get("/api/v1/organizers/me/dashboard/sales"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(2))
                 .andExpect(jsonPath("$[0].eventId").value(1))
@@ -46,9 +52,9 @@ class OrganizerDashboardControllerTest {
 
     @Test
     void salesForOrganizerWithoutEventsReturnsEmptyList() throws Exception {
-        given(this.service.organizerSales(9L)).willReturn(List.of());
+        given(this.service.organizerSales(1L)).willReturn(List.of());
 
-        this.mockMvc.perform(get("/api/organizers/9/dashboard/sales"))
+        this.mockMvc.perform(get("/api/v1/organizers/me/dashboard/sales"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(0));
     }

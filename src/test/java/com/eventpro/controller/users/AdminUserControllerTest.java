@@ -4,9 +4,13 @@ import com.eventpro.config.ClockConfig;
 import com.eventpro.dto.response.users.UserSummaryResponse;
 import com.eventpro.entity.users.Client;
 import com.eventpro.mapper.UserMapper;
+import com.eventpro.security.CurrentUserResolver;
+import com.eventpro.security.Role;
+import com.eventpro.security.WithEventProUser;
 import com.eventpro.service.UserService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.data.domain.PageImpl;
@@ -23,9 +27,11 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@WebMvcTest(UserController.class)
-@Import(ClockConfig.class)
-class UserControllerTest {
+@WebMvcTest(AdminUserController.class)
+@Import({ClockConfig.class, CurrentUserResolver.class})
+@AutoConfigureMockMvc(addFilters = false)
+@WithEventProUser(id = 1, role = Role.ADMIN)
+class AdminUserControllerTest {
 
     @Autowired
     private MockMvc mockMvc;
@@ -48,7 +54,7 @@ class UserControllerTest {
         given(this.mapper.toSummary(eq(client))).willReturn(
                 UserSummaryResponse.builder().id(1L).name("Amina Karimi").email("amina@example.com").role("CLIENT").build());
 
-        this.mockMvc.perform(get("/api/users"))
+        this.mockMvc.perform(get("/api/v1/admin/users"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content[0].name").value("Amina Karimi"))
                 .andExpect(jsonPath("$.content[0].role").value("CLIENT"))
