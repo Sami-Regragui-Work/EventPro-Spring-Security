@@ -30,9 +30,9 @@ Useful URLs:
 | `http://localhost:8080/v3/api-docs` | OpenAPI document |
 | `http://localhost:8080/actuator/health` | Health check (public) |
 
-Configuration lives in `src/main/resources/application.yaml`; the `local` profile (`application-local.yaml`) enables schema creation and the dev account seeder.
+Configuration lives in `src/main/resources/application.yaml`; the `local` profile (`application-local.yaml`) enables schema creation and the dev account seeder. The `docker` profile (`application-docker.yaml`) does the same for the compose stack.
 
-## Development accounts (`local` profile only)
+## Development accounts (`local` and `docker` profiles)
 
 | Email | Password | Role |
 | --- | --- | --- |
@@ -42,6 +42,16 @@ Configuration lives in `src/main/resources/application.yaml`; the `local` profil
 | `client@eventpro.dev` | `Client@123` | `CLIENT` |
 
 The seeder is enabled by `app.dev-accounts.enabled=true` and is idempotent: it creates the account only when the email does not exist yet.
+
+## Running with Docker
+
+The compose stack builds the API image and starts PostgreSQL:
+
+```bash
+docker compose up --build
+```
+
+The API is on `http://localhost:8080` (profile `docker`); the database password is read from `secrets/db.password.txt`. The development accounts above are seeded on first start — they are dev-only, do not reuse these credentials in production.
 
 ## Security
 

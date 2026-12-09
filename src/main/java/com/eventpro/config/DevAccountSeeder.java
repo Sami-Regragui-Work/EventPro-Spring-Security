@@ -15,7 +15,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 
 @Component
-@Profile("local")
+@Profile({"local", "docker"})
 @ConditionalOnProperty(name = "app.dev-accounts.enabled", havingValue = "true")
 @RequiredArgsConstructor
 public class DevAccountSeeder implements ApplicationRunner {
