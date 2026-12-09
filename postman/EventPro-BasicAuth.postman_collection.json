@@ -367,6 +367,21 @@
           }
         },
         {
+          "name": "Reservation history",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/admin/dashboard/reservations",
+            "auth": {
+              "type": "basic",
+              "basic": [
+                { "key": "username", "value": "{{adminEmail}}" },
+                { "key": "password", "value": "{{adminPassword}}" }
+              ]
+            }
+          }
+        },
+        {
           "name": "List users",
           "request": {
             "method": "GET",
