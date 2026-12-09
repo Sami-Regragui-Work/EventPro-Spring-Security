@@ -77,6 +77,7 @@ The seeder is enabled by `app.dev-accounts.enabled=true` and is idempotent: it c
 | Check-in | `POST /check-in/scan` | `AGENT_CONTROLE`, `ADMIN` |
 | Current user | `GET /auth/me` | any authenticated |
 | Admin overview | `GET /admin/dashboard` | `ADMIN` |
+| Admin reservation history | `GET /admin/dashboard/reservations` | `ADMIN` |
 | Admin users/profiles | `GET /admin/users`, `GET /admin/organizers/{id}`, `GET /admin/clients/{id}` | `ADMIN` |
 | Health | `GET /actuator/health` | anyone |
 | Other actuator endpoints | `/actuator/**` | `ADMIN` |
